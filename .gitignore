@@ -9,6 +9,11 @@ FieldLibrary/source/import-progress.log
 FieldLibrary/source/import-job.lock
 FieldLibrary/source/.import.lock
 
+# Local runtime on the SSD
+FieldLibrary/venv/
+FieldLibrary/state/
+FieldLibrary/models/
+
 # Bulk card data stays on the SD card at /srv/nomad/Nomad
 FieldLibrary/source/collection/
 FieldLibrary/source/embedding-model/

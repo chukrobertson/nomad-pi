@@ -1,11 +1,14 @@
 [Unit]
-Description=Offline document library and on-demand local explanations
+Description=Nomad Field Library (offline document search)
+After=network.target
+RequiresMountsFor=/srv/nomad/Nomad/FieldLibrary/source/index.sqlite
 
 [Service]
 Type=simple
-WorkingDirectory=/home/mobian/offline-library
-Environment=FIELD_EMBED_PYTHON=/home/mobian/offline-library/embedding-python
-ExecStart=/usr/bin/python3 /home/mobian/offline-library/app.py --library /home/mobian/knowledgebase/survival-reference
+WorkingDirectory=/home/pichvk/SharedArchive/Projects/Nomad/FieldLibrary/source
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=FIELD_EMBED_PYTHON=/home/pichvk/SharedArchive/Projects/Nomad/FieldLibrary/source/embedding-python
+ExecStart=/usr/bin/python3 /home/pichvk/SharedArchive/Projects/Nomad/FieldLibrary/source/app.py --library /srv/nomad/Nomad/Guides/survival-reference --database /srv/nomad/Nomad/FieldLibrary/source/index.sqlite --models /home/pichvk/SharedArchive/Projects/Nomad/FieldLibrary/models --state-dir /home/pichvk/SharedArchive/Projects/Nomad/FieldLibrary/state
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=15

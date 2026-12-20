@@ -1,46 +1,84 @@
-Phone retirement — December 11, 2026
-The phone library/Sixx stack, models, School and maps have been retired. The
-current source and historical installation details below remain for reference.
-Verified phone content and saved assistant state are now on this PC under
-../archives/phone-library-20261211/phone-files. Open its knowledgebase/
-survival-reference/start-here.html directly. See the archive README and
-../logs/phone-cleanup-20261211/ for verification and final phone status.
+Field Library — Nomad Raspberry Pi deployment (2026-12-19)
 
-Field Library
+Status
+127 documents, 11,403 PDF pages and 27,573 passages are indexed. Keyword
+(SQLite FTS5) and local MiniLM semantic search both work on the Pi as hybrid
+retrieval. Evidence-grounded AI explanations, Sixx and Deck Assistant are not
+enabled yet: llama-server and the Qwen GGUF model files are not installed.
 
-The installed library contains 127 documents, 11,403 PDF pages and 27,573 passages.
-It runs on the OnePlus at http://127.0.0.1:8090/ through the Field Library launcher.
-See ../BUILDOUT.txt for operation, recovery and the full offline system inventory.
+Running on the Pi
+ User service : offline-library.service (enabled; starts at boot, Linger=yes)
+ URL          : http://127.0.0.1:8090/ (loopback only)
+ Launcher     : ~/.local/share/applications/field-library.desktop
+ Status       : systemctl --user status offline-library.service
+ Logs         : journalctl --user -u offline-library.service -n 100 --no-pager
+ Live code    : ~/SharedArchive/Projects/Nomad/FieldLibrary/source (SSD, ext4)
+ Card data    : /srv/nomad/Nomad/Guides/survival-reference
+                /srv/nomad/Nomad/FieldLibrary/source/index.sqlite
+                /srv/nomad/Nomad/FieldLibrary/source/index.embeddings.npz
+ Writable state: ~/SharedArchive/Projects/Nomad/FieldLibrary/state
+                 (assistant-state.sqlite3 and, later, model-runtime.log)
+ Model files  : ~/SharedArchive/Projects/Nomad/FieldLibrary/models (empty)
 
-Deck Assistant is available from its own launcher and the library link. It adds
-local-model tools for phone/Pi status, USB/radio inventory, source search and
-arithmetic. See DECK-TOOLS.txt for operation and the restricted Pi connection.
+The app binds only to loopback and rejects unexpected Host/Origin values and
+path traversal. It serves only permitted library file types. Medical and
+technical source pages, publication dates, quantities and diagrams should be
+checked directly.
 
-Current source and data
- app.py, librarydb.py: local web server, source-page links and hybrid retrieval.
- build_index.py: page-aligned PDF/text indexing with atomic database replacement.
- semantic.py: pinned MiniLM ARM64 ONNX encoder and incremental vector indexing.
- import_documents.py, phone-import.py: local PDF/text import and touch file picker.
- index.sqlite, index.embeddings.npz/json: current expanded retrieval index.
- collection/: source documents, page-aligned text and publisher provenance.
- embedding-model/: pinned model files, model card and checksum provenance.
- deployment/: current phone application deployment bundle.
- fixtures/original.sqlite: the original 75-document index used for regressions.
+Semantic runtime
+ The ONNX MiniLM encoder files are in embedding-model/ (restored to both the
+ workspace source and the card source). The Python runtime is a private venv
+ on the SSD at ~/SharedArchive/Projects/Nomad/FieldLibrary/venv with pinned
+ packages from ../requirements.txt: numpy, onnxruntime and tokenizers 0.23.x.
+ tokenizers 1.0 removed enable_truncation/encode_batch used by semantic.py;
+ keep it below 1.0.
 
-The embedding worker exits after each search. The local Qwen server loads on demand
-for source-grounded explanations and stops after three idle minutes. A manual Stop
-AI control is also provided. Questions and answers are not saved as chat history.
+ embedding-python selects the venv interpreter (FIELD_EMBED_VENV overrides the
+ venv path). librarydb.py uses FIELD_EMBED_PYTHON when set, otherwise the
+ embedding-python wrapper beside the source, then the current interpreter. The
+ worker exits after each search to release memory; model startup takes a few
+ seconds on the Pi 4.
 
-The phone reuses its tested speech ONNX environment and Debian's native tokenizer.
-The installed user service sets FIELD_EMBED_PYTHON to embedding-python. On Ubuntu,
-semantic.py can use the current Python environment with numpy, onnxruntime and
-tokenizers installed. Text/PDF imports require poppler-utils.
+ Recreate the runtime:
+   python3 -m venv ~/SharedArchive/Projects/Nomad/FieldLibrary/venv
+   ~/SharedArchive/Projects/Nomad/FieldLibrary/venv/bin/python -m pip install \
+     -r ~/SharedArchive/Projects/Nomad/FieldLibrary/requirements.txt
 
-The app binds only to loopback and rejects unexpected Host/Origin values and path
-traversal. It serves only permitted library file types. Medical/technical source
-pages, publication dates, quantities and diagrams should be checked directly.
+Source overview
+ app.py               local HTTP server, PDF page reader, assistant job API
+ librarydb.py         SQLite FTS5 + semantic hybrid retrieval
+ semantic.py          pinned MiniLM ARM64 ONNX encoder, incremental vector index
+ build_index.py       page-aligned PDF/text indexing with atomic replacement
+ import_documents.py  local PDF/UTF-8 text ingestion (CLI)
+ embedding-python     selects the Pi venv Python for the ONNX worker
+ testpaths.py         locates card data for tests (NOMAD_* overrides)
+ offline-library.service  Pi user unit (installed copy in ~/.config/systemd/user)
+ field-library.desktop    Pi desktop launcher (installed copy in ~/.local/share/applications)
+ index.sqlite, index.embeddings.npz/json  current hybrid retrieval index
+ collection/          source documents, page-aligned text and provenance (card)
+ embedding-model/     pinned encoder files, model card and provenance
+ fixtures/original.sqlite  original 75-document index used for regressions
+ vendor/pdfjs         vendored PDF reader assets
+ static/              Field Library / Sixx web UI
 
-Validation: python3 -m unittest discover -s library -p 'test_*.py'
-HTTP behavior tests require permission to bind a temporary loopback socket.
-The regression fixture uses the unchanged original collection at
-/attic/SharedArchive/Projects/Fauxnix/survival-reference.
+Remaining phone-oriented pieces
+ phone-import.py and local.oneplus.library-import.desktop still use /home/mobian
+ paths and expect zenity/kgx (not installed on the Pi). offline-hotspot.service
+ targets the phone's hotspot AP. Deck/Sixx tools and UI text still assume a
+ phone host SSHing to the Pi, and the model defaults point at ~/llm-bench/models.
+ These are pending porting; the service supplies --models and --state-dir
+ explicitly.
+
+Validation
+ cd ~/SharedArchive/Projects/Nomad/FieldLibrary/source
+ python3 -m unittest discover -p 'test_*.py'
+ All 39 tests pass with the card mounted at /srv/nomad. Tests locate data
+ through testpaths.py; override with NOMAD_DATA, NOMAD_SOURCE,
+ NOMAD_COLLECTION, NOMAD_FIXTURE or NOMAD_INDEX. HTTP tests bind temporary
+ loopback sockets.
+
+History
+ The Field Library was originally built for the retired OnePlus 6 (2026-11).
+ The curated phone archive, including model hashes, is at
+ ../archives/phone-library-20261211/ on the SSD and
+ /srv/nomad/Nomad/Backups/phone-library-20261211-curated.tar on the card.

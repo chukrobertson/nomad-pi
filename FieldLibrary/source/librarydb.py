@@ -33,12 +33,19 @@ def semantic_ready(db):
         logging.warning('Semantic index is not ready; using keyword search')
         return False
 
+def embedding_python():
+    configured = os.environ.get('FIELD_EMBED_PYTHON')
+    if configured: return configured
+    wrapper = Path(__file__).with_name('embedding-python')
+    if wrapper.is_file() and os.access(wrapper, os.X_OK): return str(wrapper)
+    return sys.executable
+
 def semantic_hits(db, query):
     db = Path(db).resolve()
     index = db.with_suffix('.embeddings.npz')
     if not semantic_ready(db): return []
     with SEMANTIC_LOCK:
-        command = [os.environ.get('FIELD_EMBED_PYTHON', sys.executable),
+        command = [embedding_python(),
                    str(Path(__file__).with_name('semantic.py')), 'search',
                    '--database', str(db), '--index', str(index)]
         try:

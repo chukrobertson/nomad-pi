@@ -1,4 +1,11 @@
 #!/bin/sh
-# Reuse the tested local ONNX runtime; Debian supplies the native tokenizer.
-export PYTHONPATH=/usr/lib/python3/dist-packages
-exec /home/mobian/speech/venv/bin/python "$@"
+# ONNX embedding worker interpreter for the Pi deployment.
+# Prefer the SSD virtualenv beside this workspace; FIELD_EMBED_VENV overrides.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+for venv in "${FIELD_EMBED_VENV:-}" "$here/../venv" "/home/pichvk/SharedArchive/Projects/Nomad/FieldLibrary/venv"; do
+    if [ -n "$venv" ] && [ -x "$venv/bin/python" ]; then
+        exec "$venv/bin/python" "$@"
+    fi
+done
+echo "embedding-python: Python runtime not found; set FIELD_EMBED_VENV" >&2
+exit 127
