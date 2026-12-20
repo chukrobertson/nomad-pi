@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Map Viewer
+Comment=Open CoMaps regional maps (Kentucky & Ohio) in your browser
+Exec=firefox https://cdn-fi-1.comaps.app/maps/261105/manifest.json
+Icon=applications-maps
+Terminal=false
+Categories=Education;
+Path=/home/pichvk/SharedArchive/Projects/Nomad/Education/OfflineSchool
