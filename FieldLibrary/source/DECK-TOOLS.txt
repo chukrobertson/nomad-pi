@@ -1,0 +1,110 @@
+Sixx — shared phone assistant
+
+Shared assistant foundation
+
+Sixx runs on the OnePlus and has its own speaking identity, selected by default.
+In the story, the human and an external coding agent reclaimed this phone to
+help the human survive an apocalypse; Sixx experiences that journey too.
+Sixx creates Patch and Bob as embodied extensions with distinct perspectives:
+Patch at the ESP8266/Pi camp and Bob on the PineTime wristwatch. All three share
+conversation context and saved notes. Character narration must follow actual
+observations; the story does not grant unverified sensors or device actions.
+
+Use Talk to to choose Sixx, Patch or Bob within a conversation. New conversation starts
+a separate chat; Saved conversation reopens one. Chats survive app restarts.
+The model sees up to three short recent exchanges within a bounded context;
+the complete saved chat is not automatically loaded into every model request.
+The page displays the latest 40 turns of the selected saved conversation.
+
+Shared notes are explicit user-entered memory: up to eight notes, 200 characters
+each. All three receive them across conversations. Save/Forget controls manage
+notes; the language model has no memory-writing tool. Delete this chat removes
+the selected conversation and its turns, and is blocked while a reply is running.
+Private local database: /home/mobian/offline-library/assistant-state.sqlite3,
+mode 0600. It is outside the document collection and not served as a download.
+
+The new event ledger records started, done, error, cancelled and interrupted jobs.
+Only a successful final reply emits assistant_done; cancellation/error does not.
+These are foundations for future companion message routing. Automatic replies to
+the watch and OLED are not yet connected to this ledger. Patch's existing live
+busy animation continues to use the actual shared model runtime's busy status.
+
+Open Sixx from the phone's app grid, or follow the link in Field Library.
+Phone URL: http://127.0.0.1:8090/assistant
+It uses the existing offline-library user service and the existing Qwen weights.
+No additional boot daemon, model download or public HTTP listener is installed.
+
+Try:
+  Check the Pi's available memory and free storage.
+  Which USB devices and wireless interfaces are attached to the phone?
+  Search the library for saving tomato seeds. Cite a source page.
+  Calculate (12 * 7) / 3.5
+
+1.7B is the default. The 0.6B and 4B models are also selectable, but these
+initial end-to-end checks use 1.7B. A cold first request can take several minutes.
+Tool activity contains actual measurements and errors; check it against the answer.
+Cancel stops the current model process. Unload AI releases the idle model.
+The library and assistant serialize requests and share one model on port 8091.
+The context limit is 4096 tokens; each request has at most three tool rounds,
+three calls per round, and one final answer. Long or complex tasks may fail.
+Conversation history and explicit notes persist locally. The separate live tool
+activity/job objects remain in memory for up to 30 minutes. Completed answers
+and their source links remain in the conversation database.
+
+Tools currently installed
+  device_status(target=phone|pi): RAM, disk, load, uptime, battery where present.
+  radio_inventory(target=phone|pi): interface/driver and USB device enumeration.
+  library_search(query): up to three local reference excerpts and page links.
+  calculate(expression): bounded numeric arithmetic using an AST evaluator.
+
+Reference lookup displays verified source metadata and verbatim excerpts directly.
+It does not synthesize procedural advice. An initial 1.7B test incorrectly applied
+bean-seed instructions to tomatoes and omitted proper citations; direct reference
+display replaces that unreliable summary. Use Field Library's Ask the library for
+the separate source-grounded explanation workflow and check its original pages.
+Neither workflow guarantees that every retrieved passage is relevant or correct.
+
+The model cannot choose shell commands, filesystem paths, HTTP destinations,
+SSH hosts, settings changes, GPIO outputs, radio scans or transmissions.
+This is a foundation for additional named tools, not remote desktop/input control
+or a general autonomous shell. Pi Control remains responsible for its existing UI
+and paired input features; no Pi Control service/configuration was changed.
+Inference runs on the phone CPU. This setup does not pool Pi and phone memory.
+
+Pi connection
+  Preferred transport: private USB Ethernet. Pi 10.78.0.1/30, phone 10.78.0.2/30.
+  The phone uses USB device mode; attach external USB radios to the Pi/hub.
+  Phone profile deck-pi-usb uses usb0. Pi profile deck-phone-usb uses enp1s0u1u1.
+  Both profiles autoconnect and have no default route or DNS configuration.
+  Pi tools try USB first, then the LAN IP below. The existing pinned SSH identity
+  and restricted provider command are used for both paths. Tool results include
+  the selected connection transport and peer. See ../tools/PI-PHONE-USB.txt.
+  Pi: pi4@192.168.4.67, Ubuntu 26.04.1, about 4GB RAM.
+  The phone generated ~/.ssh/deck_pi; its private key stays on the phone.
+  ~/.ssh/deck_known_hosts pins the existing Pi host key under alias deck-pi.
+  The Pi authorized_keys entry uses restrict plus a fixed Python provider command,
+  wrapped in a 10-second timeout. It allows only status and inventory JSON requests;
+  arbitrary SSH commands, PTYs, agent forwarding and port forwarding are unavailable.
+  Provider: /home/pi4/.local/lib/deck-tools/provider.py
+  Both devices must be awake with the USB link or a reachable shared LAN.
+  Internet is unnecessary.
+  If the Pi's LAN IP changes, update the operator-controlled Toolset pi_host
+  default in deck_tools.py and redeploy; retain host-key verification.
+
+Sources
+  app.py: shared model lifecycle, jobs, API and library retrieval adapter.
+  deck_agent.py: model/function-call/result loop and source identifiers.
+  deck_tools.py: validated registry, calculator, local tools and Pi SSH transport.
+  static/assistant.html + assistant.js: mobile browser interface and tool trace.
+  ../tools/deploy-deck-tools.py: deploy with timestamped phone source backups.
+  ../tools/test-deck-live.py: real model/tool checks through a loopback SSH tunnel.
+  ../logs/deck-tools/: generated test cases/results and interface proof.
+
+Rollback
+  Stop any active job and unload AI. Restore the phone's previous app.py and
+  static/index.html from ~/offline-library/pre-deck-tools/20261122-230856, then run
+  systemctl --user restart offline-library.service.
+  Remove the Sixx desktop entry to hide the launcher. Extra module and
+  static files are inert after restoring app.py. To revoke Pi access, remove only
+  the authorized_keys line ending oneplus-deck-readonly on the Pi, then remove
+  ~/.local/lib/deck-tools/provider.py. Do not replace other authorized_keys entries.

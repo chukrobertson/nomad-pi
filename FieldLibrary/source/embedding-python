@@ -1,0 +1,4 @@
+#!/bin/sh
+# Reuse the tested local ONNX runtime; Debian supplies the native tokenizer.
+export PYTHONPATH=/usr/lib/python3/dist-packages
+exec /home/mobian/speech/venv/bin/python "$@"

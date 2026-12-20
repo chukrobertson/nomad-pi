@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Field Library
+Comment=Search offline manuals and ask the local AI
+Exec=xdg-open http://127.0.0.1:8090/
+Icon=accessories-dictionary-symbolic
+Terminal=false
+Categories=Education;

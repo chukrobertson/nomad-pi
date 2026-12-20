@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#193b31">
+  <title>Field Library</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header><div class="brand"><span class="mark" aria-hidden="true">FL</span><div><h1>Field Library</h1><p>Knowledge you can carry.</p></div></div><span class="offline">● Offline</span></header>
+  <main>
+    <p><a href="/assistant">Sixx · shared phone assistant</a></p>
+    <section class="intro"><p class="eyebrow">YOUR LOCAL REFERENCE SHELF</p><h2>Find it. Understand it.<br>Keep the source.</h2><p>Search your manuals, open the original page, or ask for an explanation grounded in the library.</p><div id="stats" class="stats" aria-live="polite">Opening the library…</div></section>
+    <section class="workspace" aria-label="Search and ask">
+      <form id="search-form">
+        <label for="query">What would you like to find?</label>
+        <textarea id="query" name="query" rows="2" maxlength="600" placeholder="Try “saving tomato seeds” or “how does a crystal radio work?”" required></textarea>
+        <div class="controls"><label class="small-label" for="topic">Collection<select id="topic"><option value="">All topics</option></select></label><label class="small-label" for="model">Explanation model<select id="model"><option value="quick">0.6B · quicker</option><option value="balanced" selected>1.7B · balanced</option><option value="larger">4B · slower</option></select></label></div>
+        <div class="actions"><button type="submit" id="search-button">Search library</button><button type="button" id="ask-button" class="secondary">Ask the library</button></div>
+      </form>
+      <div class="suggestions" aria-label="Suggested searches"><button data-query="saving vegetable seeds">Seed saving</button><button data-query="crystal radio">Crystal radios</button><button data-query="rainwater catchment">Rainwater</button><button data-query="solar power batteries">Solar power</button></div>
+      <p class="hint">Search combines keywords and related meanings. AI explanations can take a minute or longer. Check the quoted source for details and diagrams.</p>
+    </section>
+    <section id="answer-panel" class="answer-panel" hidden aria-labelledby="answer-heading"><div class="section-title"><h2 id="answer-heading">From the library</h2><button id="cancel-button" class="quiet" hidden>Cancel</button></div><p id="answer-status" role="status"></p><div id="answer" class="answer"></div><p id="answer-note" class="hint"></p><div id="citations"></div></section>
+    <section aria-labelledby="results-heading"><div class="section-title"><h2 id="results-heading">Browse the shelf</h2><button id="browse-button" class="quiet">Show all documents</button></div><p id="results-status" role="status"></p><div id="results" class="results"></div></section>
+    <footer><p>Ohio & northern Kentucky · Source publication dates vary.</p><p id="engine-status">AI available on demand.</p><button id="stop-button" class="quiet" hidden>Stop AI</button><p class="hint">Questions and answers are not saved as chat history. The AI stops automatically after three idle minutes. Page links use PDF page numbers.</p></footer>
+  </main>
+</body>
+</html>

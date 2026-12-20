@@ -1,0 +1,19 @@
+# Python caches
+__pycache__/
+*.pyc
+
+# Runtime state (should live on SSD, never in git)
+FieldLibrary/source/assistant-state.sqlite3*
+FieldLibrary/source/model-runtime.log
+FieldLibrary/source/import-progress.log
+FieldLibrary/source/import-job.lock
+FieldLibrary/source/.import.lock
+
+# Bulk card data stays on the SD card at /srv/nomad/Nomad
+FieldLibrary/source/collection/
+FieldLibrary/source/embedding-model/
+FieldLibrary/source/fixtures/
+FieldLibrary/source/deployment/
+FieldLibrary/source/expanded*
+FieldLibrary/source/index.sqlite*
+FieldLibrary/source/index.embeddings.*

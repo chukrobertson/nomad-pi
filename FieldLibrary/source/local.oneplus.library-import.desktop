@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Import Documents
+Comment=Add local PDF and text files to your offline library
+Exec=/usr/bin/python3 /home/mobian/offline-library/phone-import.py
+Icon=document-open
+Terminal=false
+Categories=Education;Utility;

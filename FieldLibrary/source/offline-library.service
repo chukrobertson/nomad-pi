@@ -1,0 +1,18 @@
+[Unit]
+Description=Offline document library and on-demand local explanations
+
+[Service]
+Type=simple
+WorkingDirectory=/home/mobian/offline-library
+Environment=FIELD_EMBED_PYTHON=/home/mobian/offline-library/embedding-python
+ExecStart=/usr/bin/python3 /home/mobian/offline-library/app.py --library /home/mobian/knowledgebase/survival-reference
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+KillMode=control-group
+NoNewPrivileges=yes
+UMask=0077
+Nice=5
+
+[Install]
+WantedBy=default.target

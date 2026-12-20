@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Read · Field Library</title><link rel="stylesheet" href="/style.css"><script type="module" src="/reader.js"></script></head>
+<body class="reader-body">
+<header><div class="brand"><span class="mark" aria-hidden="true">FL</span><div><h1>Field Library</h1><p>Original document reader</p></div></div><a class="reader-back" href="/">Library</a></header>
+<main class="reader-main"><h2 id="document-title">Opening document…</h2><p id="document-meta" class="metadata"></p>
+<nav class="reader-controls" aria-label="Document pages"><button id="previous" class="secondary" disabled>Previous</button><label for="page-number">PDF page <input id="page-number" type="number" min="1" value="1" aria-label="PDF page number"></label><span id="page-count"></span><button id="next" class="secondary" disabled>Next</button><button id="zoom-in" class="quiet">Zoom in</button><button id="fit" class="quiet">Fit width</button></nav>
+<p id="reader-status" role="status">Loading the offline PDF reader…</p><div id="page-container" class="page-container"><canvas id="pdf-page" aria-label="Original PDF page"></canvas></div>
+<details class="page-text"><summary>Read extracted page text</summary><p id="page-text"></p></details><p><a id="original-pdf" class="source-link" target="_blank" rel="noopener noreferrer">Open original PDF</a></p><p class="hint">The page image preserves the original diagrams and layout. PDF page numbers may differ from printed numbers.</p></main>
+</body></html>

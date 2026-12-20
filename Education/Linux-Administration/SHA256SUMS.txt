@@ -1,0 +1,9 @@
+d6b5b5d5bb3858202e6c6b2dec75af363e20ffb073d42ba9cd2bb4bb6d17bd56  ./README.md
+71c75f451a56ccff27abad00199f4d2a5fd4a91e08aa582dfb1a633607322fe0  ./hardware/README.md
+d6e16ea089a1716e80621f99a26e130a2379f0a81d945dc22e4f80dc49dcdc78  ./hardware/bcm2711-peripherals.pdf
+8febd042d004c7a2897a60fe6e1b2c007a941c3c4119f4fb791dc0afb669a860  ./hardware/raspberry-pi-4-datasheet.pdf
+0ee3fd2b4976b1d614fc817b0d28564226d3ee8656a9108ccb69c099715d2374  ./hardware/raspberry-pi-4-reduced-schematics.pdf
+a2e1ac98a36f17bb7ec9e9a70392b0016193ad7a6fe1a6fc02b2f9edb3ae904f  ./learning-path.md
+0d7039533691bde374338169897aca52ef6f964d4064f55b0f3dc802c36e117c  ./linux-field-manual.md
+18b7e93b8ffda1f4fb46fa6a1824b48232e45c1fcd1645cc1a3f949bf24b7494  ./pi-maintenance.md
+6e52c02e0aea09be5d236154d71dccc460913bdc7b768b17f9f74351a4cc0806  ./references.md

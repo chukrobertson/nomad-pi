@@ -1,0 +1,18 @@
+[Unit]
+Description=Read-only offline hotspot library
+After=offline-library.service
+Requires=offline-library.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/mobian/offline-library
+ExecCondition=/usr/bin/python3 /home/mobian/hotspot-active.py
+ExecStart=/usr/bin/systemd-inhibit --what=sleep --mode=block --why=Serving-offline-hotspot /usr/bin/python3 /home/mobian/offline-library/hotspot_gateway.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0077
+Nice=5
+
+[Install]
+WantedBy=default.target
