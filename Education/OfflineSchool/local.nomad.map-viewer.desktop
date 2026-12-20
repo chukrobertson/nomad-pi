@@ -2,7 +2,7 @@
 Type=Application
 Name=Map Viewer
 Comment=Open CoMaps regional maps (Kentucky & Ohio) in your browser
-Exec=firefox https://cdn-fi-1.comaps.app/maps/261105/manifest.json
+Exec=firefox https://cdn-fi-1.comaps.app/maps/2026.10.27/261105/
 Icon=applications-maps
 Terminal=false
 Categories=Education;
