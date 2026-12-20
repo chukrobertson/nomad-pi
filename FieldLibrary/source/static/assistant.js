@@ -50,6 +50,9 @@ async function state(){
   const data=await api('/api/assistant/state');
   $('conversation').replaceChildren(new Option('New conversation',''));
   for(const chat of data.sessions)$('conversation').append(new Option(chat.title,chat.id));
+  const available=data.available_models||[];
+  for(const option of $('model').options)option.disabled=!available.includes(option.value);
+  if($('model').selectedOptions[0]?.disabled){const first=[...$('model').options].find(option=>!option.disabled);if(first)$('model').value=first.value;}
   $('conversation').value=session;notes(data.notes);$('delete-chat').disabled=!!active||!session;
   return data;
 }

@@ -11,13 +11,13 @@
 <body>
   <header><div class="brand"><span class="mark" aria-hidden="true">FL</span><div><h1>Field Library</h1><p>Knowledge you can carry.</p></div></div><span class="offline">● Offline</span></header>
   <main>
-    <p><a href="/assistant">Sixx · shared phone assistant</a></p>
+    <p><a href="/assistant">Sixx · local Pi assistant</a></p>
     <section class="intro"><p class="eyebrow">YOUR LOCAL REFERENCE SHELF</p><h2>Find it. Understand it.<br>Keep the source.</h2><p>Search your manuals, open the original page, or ask for an explanation grounded in the library.</p><div id="stats" class="stats" aria-live="polite">Opening the library…</div></section>
     <section class="workspace" aria-label="Search and ask">
       <form id="search-form">
         <label for="query">What would you like to find?</label>
         <textarea id="query" name="query" rows="2" maxlength="600" placeholder="Try “saving tomato seeds” or “how does a crystal radio work?”" required></textarea>
-        <div class="controls"><label class="small-label" for="topic">Collection<select id="topic"><option value="">All topics</option></select></label><label class="small-label" for="model">Explanation model<select id="model"><option value="quick">0.6B · quicker</option><option value="balanced" selected>1.7B · balanced</option><option value="larger">4B · slower</option></select></label></div>
+        <div class="controls"><label class="small-label" for="topic">Collection<select id="topic"><option value="">All topics</option></select></label><label class="small-label" for="model">Explanation model<select id="model"><option value="router">350M · router</option><option value="agent">0.8B · agent</option><option value="reasoning" selected>2B · reasoning</option><option value="moe">3B MoE · experimental</option></select></label></div>
         <div class="actions"><button type="submit" id="search-button">Search library</button><button type="button" id="ask-button" class="secondary">Ask the library</button></div>
       </form>
       <div class="suggestions" aria-label="Suggested searches"><button data-query="saving vegetable seeds">Seed saving</button><button data-query="crystal radio">Crystal radios</button><button data-query="rainwater catchment">Rainwater</button><button data-query="solar power batteries">Solar power</button></div>

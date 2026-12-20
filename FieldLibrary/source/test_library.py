@@ -96,6 +96,14 @@ class HttpTests(unittest.TestCase):
         with urlopen(request) as r:data=json.load(r)
         self.assertEqual(data['status'],'no_sources');self.assertFalse(self.engine.state()['running'])
 
+    def test_role_model_registry_and_labels(self):
+        with urlopen(self.base+'/api/stats') as r:engine=json.load(r)['engine']
+        self.assertEqual(set(engine['model_labels']),{'router','agent','reasoning','moe'})
+        self.assertEqual(engine['available_models'],[])
+        with urlopen(self.base+'/api/assistant/state') as r:state=json.load(r)
+        self.assertEqual(state['model_labels'],engine['model_labels'])
+        self.assertEqual(state['available_models'],[])
+
     def test_assistant_rejects_invalid_requests_without_loading_ai(self):
         for payload in [{'question':[]},{'question':'x'*601},{'question':'status','model':'arbitrary-file'}]:
             req=Request(self.base+'/api/assistant',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})

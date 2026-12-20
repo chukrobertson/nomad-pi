@@ -1,10 +1,11 @@
-Field Library — Nomad Raspberry Pi deployment (2026-12-19)
+Field Library — Nomad Raspberry Pi deployment (2026-12-20)
 
 Status
 127 documents, 11,403 PDF pages and 27,573 passages are indexed. Keyword
-(SQLite FTS5) and local MiniLM semantic search both work on the Pi as hybrid
-retrieval. Evidence-grounded AI explanations, Sixx and Deck Assistant are not
-enabled yet: llama-server and the Qwen GGUF model files are not installed.
+(SQLite FTS5) and local MiniLM semantic search work together as hybrid
+retrieval. llama.cpp and four verified <=3B GGUF role models are installed, so
+evidence-grounded AI explanations, Sixx and Deck Assistant run locally on the
+Pi.
 
 Running on the Pi
  User service : offline-library.service (enabled; starts at boot, Linger=yes)
@@ -17,8 +18,11 @@ Running on the Pi
                 /srv/nomad/Nomad/FieldLibrary/source/index.sqlite
                 /srv/nomad/Nomad/FieldLibrary/source/index.embeddings.npz
  Writable state: ~/SharedArchive/Projects/Nomad/FieldLibrary/state
-                 (assistant-state.sqlite3 and, later, model-runtime.log)
- Model files  : ~/SharedArchive/Projects/Nomad/FieldLibrary/models (empty)
+                 (assistant-state.sqlite3 and model-runtime.log)
+ Model files  : ~/SharedArchive/Projects/Nomad/FieldLibrary/models
+                (router, agent, reasoning and MoE GGUFs on the SSD;
+                 sources, licenses, sizes and SHA-256 in ../model-manifest.json)
+ Card copy    : /srv/nomad/Nomad/FieldLibrary/models (agent model only)
 
 The app binds only to loopback and rejects unexpected Host/Origin values and
 path traversal. It serves only permitted library file types. Medical and
@@ -44,8 +48,54 @@ Semantic runtime
    ~/SharedArchive/Projects/Nomad/FieldLibrary/venv/bin/python -m pip install \
      -r ~/SharedArchive/Projects/Nomad/FieldLibrary/requirements.txt
 
+AI runtime and models
+ llama.cpp-tools 8681+dfsg-1 provides llama-server and llama-cli. The user
+ service starts one on-demand llama-server on 127.0.0.1:8091 with --jinja,
+ 4 CPU threads, a 4096-token context, reasoning off, offline mode, no web UI
+ and a single slot. Requests are serialized. The process unloads after 180
+ idle seconds or when Cancel / Unload AI is used; the runtime log is
+ FieldLibrary/state/model-runtime.log.
+
+ All four GGUFs are Apache-2.0; the three Qwen/Granite defaults are Q4_K_M
+ and the MoE is IQ4_XS. Each was SHA-256 verified against the manifest:
+   router     granite-4.0-h-350m-Q4_K_M.gguf              350M, classification/routing
+   agent      Qwen3.5-0.8B-Q4_K_M.gguf                    0.8B, default assistant/agent
+   reasoning  Qwen3.5-2B-Q4_K_M.gguf                      2B, default library explanation
+   moe        granite-3.1-3b-a800m-instruct-IQ4_XS.gguf   3B-A800M MoE, experimental
+ The MoE uses IQ4_XS because its 1.88 GiB Q4_K_M build thrashed swap on the
+ 4 GB Pi. IQ4_XS loads and runs but remains slow (~2.3 tok/s prompt processing
+ and ~1.3 tok/s generation in the direct smoke test) and answered a simple
+ arithmetic prompt without calling the tool; keep it experimental.
+ The API and UI select roles by key (router, agent, reasoning, moe); only
+ installed files are offered. The model-runtime log is append-only and stays
+ in the SSD state directory.
+
+Verified operation on the Pi (2026-12-20)
+ The default 0.8B agent completed a tool-calling request end to end: it called
+ device_status and answered with live RAM (1,695 MiB available) and storage
+ (50.4 GiB free on /, 90.9 GiB on /srv/nomad). The 2B reasoning model
+ returned a source-grounded, citation-checked seed-storage explanation.
+ The 350M router also loaded and emitted a parsed calculate tool call in
+ direct llama-server testing. Timing under normal desktop load:
+ router load ~42s/plain 4.2s; 0.8B agent load ~50s and about 225s for a full
+ tool round trip; 2B reasoning about 4 minutes end to end including load.
+ These are usable for on-demand offline answers, not interactive chat speed.
+
+Sixx and Pi-local tools
+ deck_tools.py runs read-only tools directly on the Pi: device_status (RAM,
+ swap, filesystems, temperatures, uptime, load), network_inventory (interfaces
+ and wireless flags, USB accessories and root buses), library_search and
+ calculate. The phone-host/SSH-to-Pi transport and provider were retired.
+ Conversations, notes (up to eight, 200 characters) and the job/event ledger
+ stay in assistant-state.sqlite3 with mode 0600. Sixx, Patch and Bob share
+ context; the prompts and UI place Sixx on this Pi. DECK-TOOLS.txt documents
+ the current tool surface and limits.
+
 Source overview
  app.py               local HTTP server, PDF page reader, assistant job API
+ deck_tools.py        read-only Pi status/inventory, calculator and tool registry
+ deck_agent.py        bounded model/tool-call loop and source citations
+ assistant_state.py   private conversations, notes and job event ledger
  librarydb.py         SQLite FTS5 + semantic hybrid retrieval
  semantic.py          pinned MiniLM ARM64 ONNX encoder, incremental vector index
  build_index.py       page-aligned PDF/text indexing with atomic replacement
@@ -60,14 +110,14 @@ Source overview
  fixtures/original.sqlite  original 75-document index used for regressions
  vendor/pdfjs         vendored PDF reader assets
  static/              Field Library / Sixx web UI
+ ../model-manifest.json  model sources, licenses, sizes and SHA-256 hashes
 
 Remaining phone-oriented pieces
  phone-import.py and local.oneplus.library-import.desktop still use /home/mobian
  paths and expect zenity/kgx (not installed on the Pi). offline-hotspot.service
- targets the phone's hotspot AP. Deck/Sixx tools and UI text still assume a
- phone host SSHing to the Pi, and the model defaults point at ~/llm-bench/models.
- These are pending porting; the service supplies --models and --state-dir
- explicitly.
+ targets the phone's hotspot AP. Deck/Sixx tools, prompts, UI text and
+ DECK-TOOLS.txt are ported to Pi-local operation; models and state live on the
+ SSD and the service supplies --models and --state-dir explicitly.
 
 Validation
  cd ~/SharedArchive/Projects/Nomad/FieldLibrary/source

@@ -18,6 +18,8 @@ Data on the card:
 |---|---|---|
 | `Guides/survival-reference/` | 1.4 GB | 70 PDFs (3,334 pages), 5 HTML guides, text; checksums verified |
 | `FieldLibrary/source/` | 1.9 GB | App data: `collection/` (identical duplicate of Guides), `index.sqlite`, `index.embeddings.*`, `fixtures/` |
+| `FieldLibrary/models/` | 508 MB | Portable copy of the Qwen3.5-0.8B agent GGUF (live four-model set is on the SSD) |
+| `FieldLibrary/model-manifest.json` | 3 KB | Model sources, licenses, sizes and SHA-256 hashes |
 | `Education/OfflineSchool/` | ~2.1 GB | Kolibri 0.19.5 data + import copy for Khan Academy English (1,620 exercises) |
 | `Education/khan-academy-english-20261122/` | 15 GB | Full Khan Academy archive with videos, for future Kolibri import |
 | `Education/Linux-Administration/` | 2.1 MB | Linux/Pi course and official Pi 4 PDFs; checksums verified |
@@ -39,7 +41,7 @@ symlinked from `~/SharedInbox`.
   (`NOMAD_DATA`, `NOMAD_SOURCE`, `NOMAD_COLLECTION`, `NOMAD_FIXTURE`,
   `NOMAD_INDEX` override the defaults under `/srv/nomad/Nomad`).
 
-## Current state (2026-12-19)
+## Current state (2026-12-20)
 
 - Checksums verified for `Guides/survival-reference`, the Field Library
   collection, `Education/Linux-Administration`, and the map files.
@@ -59,15 +61,39 @@ symlinked from `~/SharedInbox`.
   `FIELD_EMBED_PYTHON` is unset.
 - **Tests:** all **39 pass** with plain `python3 -m unittest discover -p
   'test_*.py'` (card mounted at `/srv/nomad`).
-- **AI explanations / Sixx:** `llama-server` is not installed and no Qwen GGUF
-  model is present on the Pi or card (sizes/hashes are recorded in the phone
-  archive `verification.json`; internet is reachable for re-download). The
-  service points `--models` at `FieldLibrary/models/` (currently empty) and
-  state at `FieldLibrary/state/`.
+- **AI runtime and models:** `llama.cpp-tools 8681+dfsg-1` is installed
+  (`llama-server`/`llama-cli`; the build supports `qwen35`, `granitemoe` and
+  `granite_hybrid`). Four Apache-2.0 GGUFs, all ≤3B, are downloaded to
+  `FieldLibrary/models/` (~3.56 GiB total) and SHA-256 verified against
+  `FieldLibrary/model-manifest.json`:
+  - `router` — Granite 4.0 H 350M, Q4_K_M, 222.7 MB, classification/command routing.
+  - `agent` — Qwen3.5-0.8B, Q4_K_M, 532.5 MB, default assistant/agent model.
+  - `reasoning` — Qwen3.5-2B, Q4_K_M, 1.28 GB, default library explanation model.
+  - `moe` — Granite 3.1 3B-A800M, IQ4_XS, 1.78 GB, experimental small MoE.
+    The IQ4_XS quant replaces Q4_K_M, which thrashed swap on the 4 GB Pi; it
+    is still slow (~2.3 tok/s prompt processing) and did not emit a tool call
+    in the smoke test, so it is not a default.
+  The service starts one on-demand `llama-server` on `127.0.0.1:8091`
+  (`--jinja`, 4 threads, 4096 context, reasoning off, offline, no web UI),
+  serializes requests, and unloads after 180 idle seconds. Runtime log:
+  `FieldLibrary/state/model-runtime.log`. End-to-end checks passed for the
+  default agent (live `device_status` call and answer) and the reasoning model
+  (grounded, cited seed-storage explanation); the 350M router was smoke-tested
+  directly.
+- **Sixx ported to the Pi:** `deck_tools.py` now runs read-only tools directly
+  on the Pi (`device_status`, `network_inventory`, `library_search`,
+  `calculate`); the phone-host/SSH transport and provider are gone. Prompts,
+  personas, UI text and `DECK-TOOLS.txt` describe the camp Pi. The UI and API
+  select the four roles by key, hide uninstalled models, and reject unknown
+  names.
+- **Memory headroom:** the Pi uses 1.8 GiB zram (lz4, priority 100) plus a
+  4 GiB `/swapfile-fast` (priority 10), 5.8 GiB swap total, letting the 2B
+  default and the 1.66 GiB MoE load on the 4 GB machine. The MoE remains an
+  experimental second choice and is slower than the Qwen3.5 defaults.
 - **Still phone-oriented:** `phone-import.py` /
-  `local.oneplus.library-import.desktop`, `offline-hotspot.service`, Deck/Sixx
-  tools and UI text, and `DECK-TOOLS.txt` need Pi porting. Importer GUI also
-  expects `zenity`/`kgx`, which are not installed.
+  `local.oneplus.library-import.desktop` and `offline-hotspot.service` still
+  target the retired phone; the importer GUI also expects `zenity`/`kgx`,
+  which are not installed.
 - **Offline School:** Kolibri 0.19.5 is not installed. The 98 MB `.deb` is on
   the SSD at
   `~/SharedArchive/Projects/OnePlus/archives/phone-library-20261211/phone-files/kolibri_0.19.5-0ubuntu1_all.deb`.
@@ -85,8 +111,9 @@ symlinked from `~/SharedInbox`.
   volume, not the live edit target or state directory.
 - Keep callable databases, assistant state, logs, imports, and virtual
   environments on the SSD, not exFAT.
-- Historical phone-era notes remain in `DECK-TOOLS.txt` and parts of the
-  source/UI; check `FieldLibrary/source/README.txt` for what is still pending.
+- Deck/Sixx tools are Pi-local now; remaining phone-era pieces are listed
+  above and in `FieldLibrary/source/README.txt`. `DECK-TOOLS.txt` documents
+  the current runtime and tool limits.
 - Run tests from the source directory (requires the card mounted at
   `/srv/nomad`):
 
@@ -109,8 +136,9 @@ FieldLibrary/
   source/        live code + static UI + embedding-model/
   venv/          Python 3.14 venv (numpy, onnxruntime, tokenizers 0.23.x)
   requirements.txt
-  state/         assistant-state.sqlite3 and future model-runtime.log
-  models/        target for Qwen GGUF files (currently empty)
+  state/         assistant-state.sqlite3 and model-runtime.log
+  models/        four verified GGUF role models (~3.6 GiB, gitignored)
+  model-manifest.json  model sources, licenses, sizes and SHA-256 hashes
 ```
 
 Useful commands:
@@ -119,6 +147,7 @@ Useful commands:
 systemctl --user status offline-library.service
 journalctl --user -u offline-library.service -n 50 --no-pager
 curl -s http://127.0.0.1:8090/api/stats | python3 -m json.tool
+tail -n 50 ~/SharedArchive/Projects/Nomad/FieldLibrary/state/model-runtime.log
 ```
 
 When changing `offline-library.service` or `field-library.desktop`, copy the
@@ -128,13 +157,12 @@ updated file from `FieldLibrary/source/` into `~/.config/systemd/user/` or
 
 ## Next steps
 
-1. **AI stack:** install `llama.cpp`/`llama-server` (apt candidate 8681),
-   obtain Qwen3 GGUF models (prefer 0.6B/1.7B on 4 GB RAM; 4B is tight) into
-   `FieldLibrary/models/`, and adapt Sixx/Deck Assistant tools from
-   phone-host/SSH-to-Pi to Pi-local.
+1. **Model evaluation:** record Pi 4 load and reply times for each role,
+   especially the 2B reasoning and 3B MoE options, and tune defaults if needed.
+   The live models stay on the SSD; the card holds one agent model copy.
 2. **Offline School:** install Kolibri 0.19.5 from the cached `.deb`, set
    `KOLIBRI_HOME` on the SSD, wire an on-demand launcher; optionally import the
    full Khan archive with videos later.
 3. **Content polish:** index `Education/Linux-Administration` in Field Library,
-   choose a map viewer or keep maps for phone use, port the importer and
-   remaining phone-era service/desktop files, and update `DECK-TOOLS.txt`.
+   choose a map viewer or keep maps for phone use, and port the remaining
+   phone-era importer and hotspot files.

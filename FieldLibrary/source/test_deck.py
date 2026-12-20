@@ -1,8 +1,7 @@
 """Verify executable tool boundaries and the model/tool message exchange."""
 import json
 import io
-from pathlib import Path
-import tempfile
+import socket
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler,HTTPServer
@@ -18,43 +17,28 @@ class ToolTests(unittest.TestCase):
             with self.assertRaises((ValueError,ZeroDivisionError,SyntaxError)):deck_tools.calculate(expr)
 
     def test_inventory_distinguishes_radios_and_root_buses(self):
-        result=deck_tools.radio_inventory()
+        result=deck_tools.network_inventory()
         self.assertTrue(all(i['wireless'] for i in result['wireless_interfaces']))
         self.assertTrue(all(not i['wireless'] for i in result['other_interfaces']))
         self.assertTrue(all(not i['usb_id'].startswith('1d6b:') for i in result['usb_devices']))
 
     def test_unregistered_commands_and_arguments_never_run(self):
         tools=deck_tools.Toolset(lambda q:{'sources':[]})
-        with patch('deck_tools.subprocess.run') as execute:
-            for name,args in [('shell',{'command':'id'}),('device_status',{'target':'pi;id'}),
-                ('radio_inventory',{'target':'pi','command':'id'}),('library_search',{'query':3})]:
-                with self.assertRaises(ValueError):tools.execute(name,args)
-            execute.assert_not_called()
+        for name,args in [('shell',{'command':'id'}),('device_status',{'target':'pi'}),
+            ('network_inventory',{'command':'id'}),('library_search',{'query':3}),
+            ('calculate',{'expression':'1','extra':1})]:
+            with self.assertRaises(ValueError):tools.execute(name,args)
 
-    def test_pi_transport_has_pinned_key_and_fixed_command(self):
-        tools=deck_tools.Toolset(None,ssh_dir='/tmp/example')
-        with patch('deck_tools.subprocess.run') as execute:
-            execute.return_value.returncode=0;execute.return_value.stdout=b'{"hostname":"pi4"}'
-            self.assertEqual(tools.execute('device_status',{'target':'pi'})['hostname'],'pi4')
-            args,kwargs=execute.call_args
-            self.assertIn('StrictHostKeyChecking=yes',args[0]);self.assertEqual(args[0][-1],'deck-tool')
-            self.assertEqual(json.loads(kwargs['input']),{'name':'device_status'})
-            self.assertNotIn('shell',kwargs)
-
-    def test_pi_tools_prefer_usb_and_fall_back_with_the_same_pinned_identity(self):
-        tools=deck_tools.Toolset(None,ssh_dir='/tmp/example')
-        from subprocess import CompletedProcess
-        with patch('deck_tools.subprocess.run',side_effect=[
-                CompletedProcess([],255,b'',b'unreachable'),
-                CompletedProcess([],0,b'{"hostname":"pi4"}',b'')]) as run:
-            result=tools.execute('device_status',{'target':'pi'})
-            commands=[call.args[0] for call in run.call_args_list]
-            self.assertEqual([cmd[-2] for cmd in commands],['pi4@10.78.0.1','pi4@192.168.4.67'])
-            self.assertTrue(all('HostKeyAlias=deck-pi' in cmd for cmd in commands))
-            self.assertEqual(result['connection']['peer'],'192.168.4.67')
-        with patch('deck_tools.subprocess.run',return_value=CompletedProcess([],0,b'{"hostname":"pi4"}',b'')) as run:
-            self.assertEqual(tools.execute('device_status',{'target':'pi'})['connection']['transport'],'usb')
-            self.assertEqual(run.call_count,1)
+    def test_tools_inspect_the_hosting_pi_without_remote_transport(self):
+        tools=deck_tools.Toolset(lambda q:{'sources':[]})
+        status=tools.execute('device_status',{})
+        self.assertEqual(status['hostname'],socket.gethostname())
+        self.assertNotIn('connection',status)
+        self.assertIn('memory',status)
+        self.assertTrue(status['filesystems'])
+        inventory=tools.execute('network_inventory',{})
+        self.assertNotIn('connection',inventory)
+        self.assertIn('usb_devices',inventory)
 
     def test_model_observes_tool_result_before_answering(self):
         requests=[]

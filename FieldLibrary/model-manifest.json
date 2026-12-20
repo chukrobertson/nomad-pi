@@ -1,0 +1,68 @@
+{
+  "purpose": "Project Nomad local Field Library / Sixx model portfolio (Pi 4, CPU-only, <=3B parameters)",
+  "runtime": "Debian llama.cpp-tools 8681+dfsg-1 (llama-server build 8681)",
+  "verified": "2026-12-20",
+  "license_summary": "All selected model repositories are Apache-2.0.",
+  "roles": {
+    "router": {
+      "label": "350M · router",
+      "file": "granite-4.0-h-350m-Q4_K_M.gguf",
+      "role": "Classification, command routing and quick checks",
+      "base_model": "ibm-granite/granite-4.0-h-350m",
+      "repository": "ibm-granite/granite-4.0-h-350m-GGUF",
+      "revision": "ddc201ef6faff3b04a26f28055fe61cba9a8f9e7",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "architecture": "granite_hybrid",
+      "bytes": 222662560,
+      "sha256": "0a8d6a7373602fadfba274a640ba784b86cc6847f1c67f1b0a90fa2ec266b7fb",
+      "url": "https://huggingface.co/ibm-granite/granite-4.0-h-350m-GGUF/resolve/main/granite-4.0-h-350m-Q4_K_M.gguf",
+      "notes": "IBM Granite 4.0 H 350M instruct, hybrid Mamba/attention."
+    },
+    "agent": {
+      "label": "0.8B · agent",
+      "file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "role": "Default assistant model: agent decisions, tool calls and short replies",
+      "base_model": "Qwen/Qwen3.5-0.8B",
+      "repository": "unsloth/Qwen3.5-0.8B-GGUF",
+      "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "architecture": "qwen35",
+      "bytes": 532517120,
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",
+      "notes": "Text-only GGUF; run non-thinking for tool calls."
+    },
+    "reasoning": {
+      "label": "2B · reasoning",
+      "file": "Qwen3.5-2B-Q4_K_M.gguf",
+      "role": "Default library explanation model and stronger reasoning",
+      "base_model": "Qwen/Qwen3.5-2B",
+      "repository": "unsloth/Qwen3.5-2B-GGUF",
+      "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "architecture": "qwen35",
+      "bytes": 1280835840,
+      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",
+      "notes": "Text-only GGUF; non-thinking mode for bounded latency on the Pi 4."
+    },
+    "moe": {
+      "label": "3B MoE · experimental",
+      "file": "granite-3.1-3b-a800m-instruct-IQ4_XS.gguf",
+      "role": "Experimental small mixture-of-experts option",
+      "base_model": "ibm-granite/granite-3.1-3b-a800m-instruct",
+      "repository": "bartowski/granite-3.1-3b-a800m-instruct-GGUF",
+      "revision": "be9a36f042806cb586bc65556c527079782b78e0",
+      "license": "apache-2.0",
+      "quantization": "IQ4_XS",
+      "architecture": "granitemoe",
+      "bytes": 1783219776,
+      "sha256": "40d46d67573c193612201e981ee4fd56f542ad94ca5eca932414c3af3ba26a69",
+      "url": "https://huggingface.co/bartowski/granite-3.1-3b-a800m-instruct-GGUF/resolve/main/granite-3.1-3b-a800m-instruct-IQ4_XS.gguf",
+      "notes": "Granite 3.1 MoE, 3.3B total parameters with about 800M active per token; corresponds to the granite3.1-moe:3b family. Uses IQ4_XS (1.66 GiB) instead of Q4_K_M because the larger quant thrashed swap on the 4 GB Pi; experimental and slower than the Qwen3.5 defaults."
+    }
+  }
+}

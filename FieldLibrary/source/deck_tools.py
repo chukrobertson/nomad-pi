@@ -1,14 +1,11 @@
-"""Small read-only device tools. Also runs as a restricted SSH stdio provider."""
+"""Small read-only tools for the Raspberry Pi that hosts the Field Library."""
 import ast
-import json
 import math
 import operator
 import os
 from pathlib import Path
 import shutil
 import socket
-import subprocess
-import sys
 
 
 def text(path, maximum=160):
@@ -16,25 +13,53 @@ def text(path, maximum=160):
     except OSError:return None
 
 
-def device_status():
-    memory={}
+def memory_status():
+    values={}
     for line in Path('/proc/meminfo').read_text().splitlines():
-        key, value=line.split(':',1)
+        key,value=line.split(':',1)
         if key in ('MemTotal','MemAvailable','SwapTotal','SwapFree'):
-            memory[key+'_MiB']=round(int(value.strip().split()[0])/1024)
-    disk=shutil.disk_usage(Path.home())
+            values[key]=round(int(value.strip().split()[0])/1024)
+    return {'total_MiB':values.get('MemTotal'),'available_MiB':values.get('MemAvailable'),
+            'swap_total_MiB':values.get('SwapTotal'),'swap_free_MiB':values.get('SwapFree')}
+
+
+def filesystems():
+    result=[]
+    for mount in ('/','/srv/nomad'):
+        path=Path(mount)
+        if not path.is_dir():continue
+        try:usage=shutil.disk_usage(path)
+        except OSError:continue
+        result.append({'mount':mount,'total_GiB':round(usage.total/2**30,1),
+                       'free_GiB':round(usage.free/2**30,1)})
+    return result
+
+
+def temperatures():
+    result={}
+    for zone in sorted(Path('/sys/class/thermal').glob('thermal_zone*')):
+        label=text(zone/'type') or zone.name
+        raw=text(zone/'temp')
+        if raw:
+            try:result[label]=round(int(raw)/1000,1)
+            except ValueError:pass
+    return result
+
+
+def device_status():
     batteries=[]
     for p in Path('/sys/class/power_supply').glob('*'):
         if text(p/'type')=='Battery':
             batteries.append({'name':p.name,'percent':text(p/'capacity'),'status':text(p/'status')})
     return {'hostname':socket.gethostname(),'machine':os.uname().machine,
+            'kernel':os.uname().release,
             'uptime_seconds':round(float(Path('/proc/uptime').read_text().split()[0])),
-            'load_average':list(os.getloadavg()),'memory':memory,
-            'home_disk_GiB':{'total':round(disk.total/2**30,1),'free':round(disk.free/2**30,1)},
-            'batteries':batteries}
+            'load_average':list(os.getloadavg()),'memory':memory_status(),
+            'filesystems':filesystems(),'temperatures_C':temperatures(),'batteries':batteries,
+            'note':'Read-only status of the Pi hosting this library.'}
 
 
-def radio_inventory():
+def network_inventory():
     interfaces=[]
     for p in sorted(Path('/sys/class/net').glob('*')):
         if p.name=='lo':continue
@@ -81,65 +106,28 @@ def schema(name,description,properties,required):
         'parameters':{'type':'object','properties':properties,'required':required,'additionalProperties':False}}}
 
 
-TARGET={'type':'string','enum':['phone','pi'],'description':'Device to inspect.'}
 TOOLS=[
-    schema('device_status','Get live RAM, free storage, battery and uptime for the phone or Pi.',{'target':TARGET},['target']),
-    schema('radio_inventory','List Wi-Fi interfaces and enumerated USB accessories. Other interfaces and root buses are separate; they are not Wi-Fi radios or attached accessories.',{'target':TARGET},['target']),
+    schema('device_status','Get live RAM, swap, storage, temperature, uptime and load on the Pi hosting the library.',{},[]),
+    schema('network_inventory','List network interfaces and enumerated USB accessories on the Pi. Wireless flags come from sysfs; other interfaces and root buses are not Wi-Fi or attached accessories.',{},[]),
     schema('library_search','Find reference pages in the offline manuals. The app displays titles, page links and quoted excerpts directly. Use Field Library for grounded explanations.',{'query':{'type':'string','maxLength':200}},['query']),
     schema('calculate','Evaluate numeric arithmetic accurately, e.g. 12*3.5. No variables or units.',{'expression':{'type':'string','maxLength':160}},['expression']),
 ]
 
 
 def validate(name,args):
-    expected={'device_status':{'target'},'radio_inventory':{'target'},'library_search':{'query'},'calculate':{'expression'}}
+    expected={'device_status':set(),'network_inventory':set(),'library_search':{'query'},'calculate':{'expression'}}
     if name not in expected or not isinstance(args,dict) or set(args)!=expected[name]:
         raise ValueError('Unknown tool or invalid arguments.')
-    if name in ('device_status','radio_inventory') and args['target'] not in ('phone','pi'):
-        raise ValueError('Unknown target.')
     if name=='library_search' and (not isinstance(args['query'],str) or not args['query'].strip() or len(args['query'])>200):
         raise ValueError('Search query must be 1–200 characters.')
 
 
 class Toolset:
-    def __init__(self,search,pi_host=None,ssh_dir=None):
-        self.search=search;self.pi_hosts=(pi_host,) if pi_host else ('10.78.0.1','192.168.4.67')
-        self.ssh_dir=Path(ssh_dir or Path.home()/'.ssh')
+    def __init__(self,search):
+        self.search=search
 
     def execute(self,name,args):
         validate(name,args)
         if name=='calculate':return calculate(args['expression'])
         if name=='library_search':return self.search(args['query'])
-        if args['target']=='phone':return {'target':'phone',**globals()[name]()}
-        command=['ssh','-F','/dev/null','-T','-o','BatchMode=yes','-o','ConnectTimeout=2',
-            '-o','ServerAliveInterval=5','-o','ServerAliveCountMax=1','-o','IdentitiesOnly=yes',
-            '-o','StrictHostKeyChecking=yes','-o','HostKeyAlias=deck-pi',
-            '-o','UserKnownHostsFile='+str(self.ssh_dir/'deck_known_hosts'),
-            '-i',str(self.ssh_dir/'deck_pi')]
-        for host in self.pi_hosts:
-            try:
-                result=subprocess.run(command+['pi4@'+host,'deck-tool'],input=json.dumps({'name':name}).encode(),
-                    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=15,check=False)
-            except (OSError,subprocess.TimeoutExpired):continue
-            if result.returncode:continue
-            if len(result.stdout)>12000:raise RuntimeError('Pi response exceeded size limit.')
-            data=json.loads(result.stdout)
-            if data.get('error'):raise RuntimeError(data['error'])
-            return {'target':'pi',**data,'connection':{'transport':'usb' if host=='10.78.0.1' else 'network','peer':host}}
-        raise RuntimeError('Pi tool connection unavailable; check the USB cable or shared LAN.')
-
-
-def provider():
-    """One request per SSH session. Does not execute the SSH original command."""
-    try:
-        raw=sys.stdin.buffer.readline(2049)
-        if not raw or len(raw)>2048:raise ValueError('Invalid request size.')
-        request=json.loads(raw)
-        if not isinstance(request,dict) or set(request)!={'name'}:raise ValueError('Invalid request.')
-        name=request['name']
-        if name not in ('device_status','radio_inventory'):raise ValueError('Unknown read-only tool.')
-        result=globals()[name]()
-    except Exception as exc:result={'error':str(exc)}
-    print(json.dumps(result))
-
-
-if __name__=='__main__':provider()
+        return globals()[name]()
