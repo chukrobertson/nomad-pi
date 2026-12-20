@@ -22,3 +22,10 @@ FieldLibrary/source/deployment/
 FieldLibrary/source/expanded*
 FieldLibrary/source/index.sqlite*
 FieldLibrary/source/index.embeddings.*
+
+# Offline School live Kolibri home and local login help stay on the SSD
+# (the portable card copy lives outside this repo at /srv/nomad/Nomad)
+Education/OfflineSchool/data/
+Education/OfflineSchool/LOGIN.txt
+Education/OfflineSchool/*.log
+Education/OfflineSchool/*.log.*

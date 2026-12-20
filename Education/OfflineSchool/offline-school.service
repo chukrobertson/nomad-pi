@@ -1,0 +1,11 @@
+[Unit]
+Description=Offline School (Kolibri, started on demand)
+
+[Service]
+Type=simple
+Environment=KOLIBRI_HOME=/home/pichvk/SharedArchive/Projects/Nomad/Education/OfflineSchool/data
+ExecStart=/usr/bin/kolibri start --foreground --port 8082
+TimeoutStopSec=30
+KillMode=control-group
+UMask=0077
+Nice=5

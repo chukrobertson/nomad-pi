@@ -36,6 +36,8 @@ symlinked from `~/SharedInbox`.
 - `FieldLibrary/requirements.txt` — pinned semantic-search packages for the
   SSD virtualenv.
 - `Education/Linux-Administration/` — editable copy of the Linux/Pi course.
+- `Education/OfflineSchool/` — Kolibri on-demand service, Zenity launcher,
+  desktop entry, and docs; live `data/` is gitignored on the SSD.
 - `card/NOMAD-README.txt` — card-facing overview.
 - `FieldLibrary/source/testpaths.py` — locates card data for tests
   (`NOMAD_DATA`, `NOMAD_SOURCE`, `NOMAD_COLLECTION`, `NOMAD_FIXTURE`,
@@ -96,9 +98,22 @@ symlinked from `~/SharedInbox`.
   `local.oneplus.library-import.desktop` and `offline-hotspot.service` still
   target the retired phone; the importer GUI also expects `zenity`/`kgx`,
   which are not installed.
-- **Offline School:** Kolibri 0.19.5 is not installed. The 98 MB `.deb` is on
-  the SSD at
+- **Offline School installed:** Kolibri 0.19.5 is installed system-wide from
+  the cached
   `~/SharedArchive/Projects/OnePlus/archives/phone-library-20261211/phone-files/kolibri_0.19.5-0ubuntu1_all.deb`.
+  The packaged boot-time `kolibri.service` is disabled and not running; no
+  `kolibri` system user or `~/.kolibri` home remains. Live state is on the
+  SSD at `Education/OfflineSchool/data/` (`KOLIBRI_HOME`), while the card keeps
+  the portable snapshot. The on-demand user service
+  `offline-school.service` runs `/usr/bin/kolibri start --foreground --port
+  8082` on loopback only (`127.0.0.1:8082`, zipcontent `8083`), `Umask=0077`,
+  `Nice=5`, started via the **Offline School** desktop launcher (Open school /
+  Stop school). Verified with the installed package: Khan Academy (English)
+  v14, 1,620 exercises, 1,003 topics, 2,339 local files (451,610,040 bytes),
+  plus "Add within 10" assets/items; Open takes ~29 s and Stop frees the port
+  cleanly in ~3 s. Local admin login help is in
+  `Education/OfflineSchool/LOGIN.txt` (mode 0600, gitignored). Service is
+  stopped on demand and not enabled at boot.
 - **Maps:** files are verified, but no CoMaps/Organic Maps viewer is installed.
 - **Cleanup done:** removed the stale phone `deployment/` bundle from the card
   (identical copy plus `embedding-model/` remains on the SSD at
@@ -112,7 +127,9 @@ symlinked from `~/SharedInbox`.
   card when deploying. Treat the exFAT card as a portable deployment/content
   volume, not the live edit target or state directory.
 - Keep callable databases, assistant state, logs, imports, and virtual
-  environments on the SSD, not exFAT.
+  environments on the SSD, not exFAT. `Education/OfflineSchool/data/` is live
+  Kolibri state on the SSD and is gitignored; the card holds a portable
+  snapshot and the original `import/` staging copy.
 - Deck/Sixx tools are Pi-local now; remaining phone-era pieces are listed
   above and in `FieldLibrary/source/README.txt`. `DECK-TOOLS.txt` documents
   the current runtime and tool limits.
@@ -141,6 +158,14 @@ FieldLibrary/
   state/         assistant-state.sqlite3 and model-runtime.log
   models/        four verified GGUF role models (~2.7 GiB, gitignored)
   model-manifest.json  model sources, licenses, sizes and SHA-256 hashes
+
+Education/OfflineSchool/
+  data/          live Kolibri home (db.sqlite3, content/, logs/; gitignored)
+  offline-school.service   on-demand user unit source
+  offline-school.py        Zenity Open/Stop launcher
+  local.nomad.offline-school.desktop  desktop entry source
+  LOGIN.txt      local admin login help (0600, gitignored)
+  README.md      setup, layout and verification notes
 ```
 
 Useful commands:
@@ -150,10 +175,14 @@ systemctl --user status offline-library.service
 journalctl --user -u offline-library.service -n 50 --no-pager
 curl -s http://127.0.0.1:8090/api/stats | python3 -m json.tool
 tail -n 50 ~/SharedArchive/Projects/Nomad/FieldLibrary/state/model-runtime.log
+systemctl --user start offline-school.service
+systemctl --user stop offline-school.service
+journalctl --user -u offline-school.service -n 30 --no-pager
 ```
 
-When changing `offline-library.service` or `field-library.desktop`, copy the
-updated file from `FieldLibrary/source/` into `~/.config/systemd/user/` or
+When changing `offline-library.service`, `field-library.desktop`,
+`offline-school.service`, or `local.nomad.offline-school.desktop`, copy the
+updated file from its source directory into `~/.config/systemd/user/` or
 `~/.local/share/applications/` and run `systemctl --user daemon-reload`
 (restart the service after unit edits).
 
@@ -163,9 +192,9 @@ updated file from `FieldLibrary/source/` into `~/.config/systemd/user/` or
    especially the 2B reasoning and 1B-A400M MoE options, and tune defaults if
    needed. The live models stay on the SSD; the card holds one agent model
    copy.
-2. **Offline School:** install Kolibri 0.19.5 from the cached `.deb`, set
-   `KOLIBRI_HOME` on the SSD, wire an on-demand launcher; optionally import the
-   full Khan archive with videos later.
+2. **Offline School extension:** optionally import the full Khan archive with
+   videos from the card later; check startup time and content import behavior
+   if the library grows.
 3. **Content polish:** index `Education/Linux-Administration` in Field Library,
    choose a map viewer or keep maps for phone use, and port the remaining
    phone-era importer and hotspot files.
