@@ -64,15 +64,17 @@ symlinked from `~/SharedInbox`.
 - **AI runtime and models:** `llama.cpp-tools 8681+dfsg-1` is installed
   (`llama-server`/`llama-cli`; the build supports `qwen35`, `granitemoe` and
   `granite_hybrid`). Four Apache-2.0 GGUFs, all ≤3B, are downloaded to
-  `FieldLibrary/models/` (~3.56 GiB total) and SHA-256 verified against
+  `FieldLibrary/models/` (~2.66 GiB total) and SHA-256 verified against
   `FieldLibrary/model-manifest.json`:
   - `router` — Granite 4.0 H 350M, Q4_K_M, 222.7 MB, classification/command routing.
   - `agent` — Qwen3.5-0.8B, Q4_K_M, 532.5 MB, default assistant/agent model.
   - `reasoning` — Qwen3.5-2B, Q4_K_M, 1.28 GB, default library explanation model.
-  - `moe` — Granite 3.1 3B-A800M, IQ4_XS, 1.78 GB, experimental small MoE.
-    The IQ4_XS quant replaces Q4_K_M, which thrashed swap on the 4 GB Pi; it
-    is still slow (~2.3 tok/s prompt processing) and did not emit a tool call
-    in the smoke test, so it is not a default.
+  - `moe` — Granite 3.1 1B-A400M, Q4_K_M, 821.8 MB, experimental small MoE
+    (1.33B total / ~400M active). It replaces the 3B-A800M for comfortable
+    RAM headroom on the 4 GB Pi; in direct smoke testing it loaded in ~15 s
+    with a 999 MiB footprint and processed prompts at ~13.5 tok/s. It emitted
+    tool-call text as plain content rather than parsed `tool_calls`, so it is
+    not a default.
   The service starts one on-demand `llama-server` on `127.0.0.1:8091`
   (`--jinja`, 4 threads, 4096 context, reasoning off, offline, no web UI),
   serializes requests, and unloads after 180 idle seconds. Runtime log:
@@ -87,9 +89,9 @@ symlinked from `~/SharedInbox`.
   select the four roles by key, hide uninstalled models, and reject unknown
   names.
 - **Memory headroom:** the Pi uses 1.8 GiB zram (lz4, priority 100) plus a
-  4 GiB `/swapfile-fast` (priority 10), 5.8 GiB swap total, letting the 2B
-  default and the 1.66 GiB MoE load on the 4 GB machine. The MoE remains an
-  experimental second choice and is slower than the Qwen3.5 defaults.
+  4 GiB `/swapfile-fast` (priority 10), 5.8 GiB swap total. The 1B-A400M MoE
+  now runs in about 1 GiB host memory without heavy swapping; the MoE remains
+  an experimental second choice behind the Qwen3.5 defaults.
 - **Still phone-oriented:** `phone-import.py` /
   `local.oneplus.library-import.desktop` and `offline-hotspot.service` still
   target the retired phone; the importer GUI also expects `zenity`/`kgx`,
@@ -137,7 +139,7 @@ FieldLibrary/
   venv/          Python 3.14 venv (numpy, onnxruntime, tokenizers 0.23.x)
   requirements.txt
   state/         assistant-state.sqlite3 and model-runtime.log
-  models/        four verified GGUF role models (~3.6 GiB, gitignored)
+  models/        four verified GGUF role models (~2.7 GiB, gitignored)
   model-manifest.json  model sources, licenses, sizes and SHA-256 hashes
 ```
 
@@ -158,8 +160,9 @@ updated file from `FieldLibrary/source/` into `~/.config/systemd/user/` or
 ## Next steps
 
 1. **Model evaluation:** record Pi 4 load and reply times for each role,
-   especially the 2B reasoning and 3B MoE options, and tune defaults if needed.
-   The live models stay on the SSD; the card holds one agent model copy.
+   especially the 2B reasoning and 1B-A400M MoE options, and tune defaults if
+   needed. The live models stay on the SSD; the card holds one agent model
+   copy.
 2. **Offline School:** install Kolibri 0.19.5 from the cached `.deb`, set
    `KOLIBRI_HOME` on the SSD, wire an on-demand launcher; optionally import the
    full Khan archive with videos later.

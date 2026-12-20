@@ -41,7 +41,7 @@ Runtime
   idle seconds (or on Cancel / Unload AI).
 - Startup uses 4 CPU threads, context 4096, reasoning off, and batch 128.
 
-Model roles (GGUF quantized, all 3B parameters or fewer)
+Model roles (GGUF Q4_K_M, all 3B parameters or fewer)
 
   router     granite-4.0-h-350m-Q4_K_M.gguf                  ~212 MiB
              Granite 4.0 H 350M — classification, command routing,
@@ -50,10 +50,11 @@ Model roles (GGUF quantized, all 3B parameters or fewer)
              Default assistant model for tool decisions and short replies.
   reasoning  Qwen3.5-2B-Q4_K_M.gguf                          ~1.19 GiB
              Default library explanation model and stronger reasoning.
-  moe        granite-3.1-3b-a800m-instruct-IQ4_XS.gguf       ~1.66 GiB
-             Granite 3.1 MoE 3B-A800M — experimental small-MoE option;
-             IQ4_XS chosen over Q4_K_M to reduce memory pressure on the
-             Pi 4. Slower than the defaults and not auto-selected for tools.
+  moe        granite-3.1-1b-a400m-instruct-Q4_K_M.gguf       ~784 MiB
+             Granite 3.1 MoE 1B-A400M (1.33B total / ~400M active) —
+             experimental small-MoE option, replaced 3B-A800M for Pi RAM
+             headroom. Tool calls may appear as raw <tool_call> text rather
+             than parsed tool_calls, so it is not auto-selected for tools.
 
 Sources, licenses and SHA-256 hashes are recorded in
 FieldLibrary/model-manifest.json. Select the role in the Model menu on either
@@ -91,8 +92,8 @@ Context and limits
   answers, saved notes and conversation history are context, not sensor data.
 - Tool activity and job state live in memory for up to 30 minutes; completed
   answers and source links persist in assistant-state.sqlite3.
-- Cold loads and replies can take minutes on the Pi 4, especially the 2B and
-  MoE models. Use Unload AI to release the model when finished.
+- Cold loads and replies can take minutes on the Pi 4, especially for the 2B
+  reasoning model. Use Unload AI to release the model when finished.
 - The first request after a restart can be slow while the selected model
   pages in from the SSD.
 

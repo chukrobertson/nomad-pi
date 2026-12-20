@@ -56,16 +56,18 @@ AI runtime and models
  idle seconds or when Cancel / Unload AI is used; the runtime log is
  FieldLibrary/state/model-runtime.log.
 
- All four GGUFs are Apache-2.0; the three Qwen/Granite defaults are Q4_K_M
- and the MoE is IQ4_XS. Each was SHA-256 verified against the manifest:
+ All four GGUFs are Apache-2.0 Q4_K_M and each was SHA-256 verified against
+ the manifest:
    router     granite-4.0-h-350m-Q4_K_M.gguf              350M, classification/routing
    agent      Qwen3.5-0.8B-Q4_K_M.gguf                    0.8B, default assistant/agent
    reasoning  Qwen3.5-2B-Q4_K_M.gguf                      2B, default library explanation
-   moe        granite-3.1-3b-a800m-instruct-IQ4_XS.gguf   3B-A800M MoE, experimental
- The MoE uses IQ4_XS because its 1.88 GiB Q4_K_M build thrashed swap on the
- 4 GB Pi. IQ4_XS loads and runs but remains slow (~2.3 tok/s prompt processing
- and ~1.3 tok/s generation in the direct smoke test) and answered a simple
- arithmetic prompt without calling the tool; keep it experimental.
+   moe        granite-3.1-1b-a400m-instruct-Q4_K_M.gguf   1B-A400M MoE, experimental
+ The MoE is Granite 3.1 1B-A400M (1.33B total parameters, ~400M active) and
+ replaces the 3B-A800M for comfortable RAM headroom on the 4 GB Pi. In the
+ direct smoke test it loaded in 15 s with a 999 MiB host footprint, ran plain
+ generation at ~2 tok/s, and processed prompts at ~13.5 tok/s. It emitted
+ <tool_call> JSON as plain message content instead of a parsed tool_calls
+ object, so keep it experimental and use the Qwen defaults for tool work.
  The API and UI select roles by key (router, agent, reasoning, moe); only
  installed files are offered. The model-runtime log is append-only and stays
  in the SSD state directory.

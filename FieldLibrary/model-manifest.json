@@ -50,19 +50,19 @@
       "notes": "Text-only GGUF; non-thinking mode for bounded latency on the Pi 4."
     },
     "moe": {
-      "label": "3B MoE · experimental",
-      "file": "granite-3.1-3b-a800m-instruct-IQ4_XS.gguf",
+      "label": "1B MoE · experimental",
+      "file": "granite-3.1-1b-a400m-instruct-Q4_K_M.gguf",
       "role": "Experimental small mixture-of-experts option",
-      "base_model": "ibm-granite/granite-3.1-3b-a800m-instruct",
-      "repository": "bartowski/granite-3.1-3b-a800m-instruct-GGUF",
-      "revision": "be9a36f042806cb586bc65556c527079782b78e0",
+      "base_model": "ibm-granite/granite-3.1-1b-a400m-instruct",
+      "repository": "bartowski/granite-3.1-1b-a400m-instruct-GGUF",
+      "revision": "940d2e1f9f65330615c7c8e980e6c5ac73d3360c",
       "license": "apache-2.0",
-      "quantization": "IQ4_XS",
+      "quantization": "Q4_K_M",
       "architecture": "granitemoe",
-      "bytes": 1783219776,
-      "sha256": "40d46d67573c193612201e981ee4fd56f542ad94ca5eca932414c3af3ba26a69",
-      "url": "https://huggingface.co/bartowski/granite-3.1-3b-a800m-instruct-GGUF/resolve/main/granite-3.1-3b-a800m-instruct-IQ4_XS.gguf",
-      "notes": "Granite 3.1 MoE, 3.3B total parameters with about 800M active per token; corresponds to the granite3.1-moe:3b family. Uses IQ4_XS (1.66 GiB) instead of Q4_K_M because the larger quant thrashed swap on the 4 GB Pi; experimental and slower than the Qwen3.5 defaults."
+      "bytes": 821847360,
+      "sha256": "3a2ec1c2a78cb29d901e29bbf5162dcd03381e13803d2cbdcff838d4d08142eb",
+      "url": "https://huggingface.co/bartowski/granite-3.1-1b-a400m-instruct-GGUF/resolve/main/granite-3.1-1b-a400m-instruct-Q4_K_M.gguf",
+      "notes": "Granite 3.1 MoE 1B-A400M, 1.33B total parameters with about 400M active per token; replaced the 3B-A800M to fit the 4 GB Pi comfortably. Experimental; direct smoke test emitted tool-call text without a parsed tool_calls object."
     }
   }
 }
