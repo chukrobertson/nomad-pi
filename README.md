@@ -20,8 +20,8 @@ Data on the card:
 | `FieldLibrary/source/` | 1.9 GB | App data: `collection/` (identical duplicate of Guides), `index.sqlite`, `index.embeddings.*`, `fixtures/` |
 | `FieldLibrary/models/` | 508 MB | Portable copy of the Qwen3.5-0.8B agent GGUF (live four-model set is on the SSD) |
 | `FieldLibrary/model-manifest.json` | 3 KB | Model sources, licenses, sizes and SHA-256 hashes |
-| `Education/OfflineSchool/` | ~2.1 GB | Kolibri 0.19.5 data + import copy for Khan Academy English (1,620 exercises) |
-| `Education/khan-academy-english-20261122/` | 15 GB | Full Khan Academy archive with videos, for future Kolibri import |
+| `Education/OfflineSchool/` | ~2.1 GB | Kolibri 0.19.5 portable exercise-only snapshot + import staging (full library is live on the SSD) |
+| `Education/khan-academy-english-20261122/` | 15 GB | Full Khan Academy archive with videos; imported into the live SSD Kolibri on 2026-12-20 |
 | `Education/Linux-Administration/` | 2.1 MB | Linux/Pi course and official Pi 4 PDFs; checksums verified |
 | `Maps/RegionalMaps/261105/` | 657 MB | 7 CoMaps `.mwm` maps; SHA-256 verified |
 | `Backups/phone-library-20261211-curated.tar` | 4.9 GB | Curated phone archive (no models or venvs) |
@@ -98,22 +98,28 @@ symlinked from `~/SharedInbox`.
   `local.oneplus.library-import.desktop` and `offline-hotspot.service` still
   target the retired phone; the importer GUI also expects `zenity`/`kgx`,
   which are not installed.
-- **Offline School installed:** Kolibri 0.19.5 is installed system-wide from
+- **Offline School expanded:** Kolibri 0.19.5 is installed system-wide from
   the cached
   `~/SharedArchive/Projects/OnePlus/archives/phone-library-20261211/phone-files/kolibri_0.19.5-0ubuntu1_all.deb`.
   The packaged boot-time `kolibri.service` is disabled and not running; no
   `kolibri` system user or `~/.kolibri` home remains. Live state is on the
-  SSD at `Education/OfflineSchool/data/` (`KOLIBRI_HOME`), while the card keeps
-  the portable snapshot. The on-demand user service
+  SSD at `Education/OfflineSchool/data/` (`KOLIBRI_HOME`). The full 15 GB Khan
+  Academy (English) v14 archive was imported from the card on 2026-12-20:
+  3,900 available videos, 1,620 exercises, 1,262 topics, and 39,999 available
+  local files (10,785,182,700 bytes / 10.04 GiB). All available videos have an
+  available MP4 and all available exercises an available Perseus file; topic
+  thumbnails match the archive (1,247/1,262 topics, 943 distinct files, 15
+  with none). The archive's 440 extra topic PNGs link only to unavailable
+  topics. SQLite integrity is `ok`, the channel DB SHA-256 matches the archive,
+  and account/progress state is unchanged. The on-demand user service
   `offline-school.service` runs `/usr/bin/kolibri start --foreground --port
   8082` on loopback only (`127.0.0.1:8082`, zipcontent `8083`), `Umask=0077`,
   `Nice=5`, started via the **Offline School** desktop launcher (Open school /
-  Stop school). Verified with the installed package: Khan Academy (English)
-  v14, 1,620 exercises, 1,003 topics, 2,339 local files (451,610,040 bytes),
-  plus "Add within 10" assets/items; Open takes ~29 s and Stop frees the port
-  cleanly in ~3 s. Local admin login help is in
-  `Education/OfflineSchool/LOGIN.txt` (mode 0600, gitignored). Service is
-  stopped on demand and not enabled at boot.
+  Stop school). Cold start is about 40 s and Stop frees the ports cleanly.
+  Local admin login help is in `Education/OfflineSchool/LOGIN.txt` (mode 0600,
+  gitignored). The service is stopped on demand and not enabled at boot. The
+  card keeps the exercise-only snapshot and import staging plus the full
+  archive.
 - **Maps:** files are verified, but no CoMaps/Organic Maps viewer is installed.
 - **Cleanup done:** removed the stale phone `deployment/` bundle from the card
   (identical copy plus `embedding-model/` remains on the SSD at
@@ -128,8 +134,9 @@ symlinked from `~/SharedInbox`.
   volume, not the live edit target or state directory.
 - Keep callable databases, assistant state, logs, imports, and virtual
   environments on the SSD, not exFAT. `Education/OfflineSchool/data/` is live
-  Kolibri state on the SSD and is gitignored; the card holds a portable
-  snapshot and the original `import/` staging copy.
+  Kolibri state on the SSD and is gitignored; the card holds the exercise-only
+  portable snapshot and the original `import/` staging copy, plus the full
+  archive.
 - Deck/Sixx tools are Pi-local now; remaining phone-era pieces are listed
   above and in `FieldLibrary/source/README.txt`. `DECK-TOOLS.txt` documents
   the current runtime and tool limits.
@@ -192,9 +199,10 @@ updated file from its source directory into `~/.config/systemd/user/` or
    especially the 2B reasoning and 1B-A400M MoE options, and tune defaults if
    needed. The live models stay on the SSD; the card holds one agent model
    copy.
-2. **Offline School extension:** optionally import the full Khan archive with
-   videos from the card later; check startup time and content import behavior
-   if the library grows.
+2. **Offline School follow-up:** spot-check video playback and subtitles in
+   the browser; optionally refresh the card's exercise-only portable snapshot
+   from the full SSD library (the card has ~91 GB free), or leave the full
+   archive as the portable source.
 3. **Content polish:** index `Education/Linux-Administration` in Field Library,
    choose a map viewer or keep maps for phone use, and port the remaining
    phone-era importer and hotspot files.
